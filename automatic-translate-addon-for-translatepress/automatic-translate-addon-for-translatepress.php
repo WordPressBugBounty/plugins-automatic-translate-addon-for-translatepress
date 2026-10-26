@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Author: Cool Plugins
  * Author URI: https://coolplugins.net/?utm_source=tpa_plugin&utm_medium=inside&utm_campaign=author_page&utm_content=plugins_list
  * Plugin URI:
- * Version: 2.0.9
+ * Version: 2.1.0
  * License: GPL2
  * Text Domain:automatic-translate-addon-for-translatepress
  * Requires Plugins: translatepress-multilingual
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( defined( 'TPA_VERSION' ) ) {
 	return;
 }
-define( 'TPA_VERSION', '2.0.9' );
+define( 'TPA_VERSION', '2.1.0' );
 define( 'TPA_FILE', __FILE__ );
 define( 'TPA_PATH', plugin_dir_path( TPA_FILE ) );
 define( 'TPA_URL', plugin_dir_url( TPA_FILE ) );
@@ -78,7 +78,25 @@ if ( ! class_exists( 'TranslatePressAddon' ) ) {
 				require_once TPA_PATH . 'admin/cpt_dashboard/cpt_dashboard.php';
 				new Tpa_Dashboard();
 			}
+
+			// Initialize SEO module.
+			$this->tpa_init_seo_module();
 		}
+
+		/**
+		 * Bootstrap the SEO module.
+		 *
+		 * @return void
+		 */
+		private function tpa_init_seo_module() {
+			if ( ! class_exists( 'TPA_SEO' ) ) {
+				require_once TPA_PATH . 'includes/seo/class-tpa-seo.php';
+			}
+			TPA_SEO::instance();
+		}
+
+
+
 
 		/**
 		 * Enqueue plugin admin assets only on login.
@@ -459,6 +477,9 @@ if ( ! class_exists( 'TranslatePressAddon' ) ) {
 				add_option('tpa_provider_edge_enabled', '1');
 			}
 
+
+
+
 			$get_opt_in = get_option('tpa_feedback_opt_in');
 			
 			if ($get_opt_in =='yes' && !wp_next_scheduled('tpa_extra_data_update')) {
@@ -714,6 +735,7 @@ if ( ! class_exists( 'TranslatePressAddon' ) ) {
 			$extra_data['chrome_ai_bypass_browser_check'] = get_option('tpa_chrome_ai_bypass_browser_check', '0');
 			$extra_data['chrome_ai_bypass_security_check'] = get_option('tpa_chrome_ai_bypass_security_check', '0');
 			$extra_data['chrome_ai_bypass_api_check'] = get_option('tpa_chrome_ai_bypass_api_check', '0');
+			$extra_data = apply_filters( 'tpa_editor_extra_data', $extra_data );
 			wp_enqueue_script( 'tpa-chrome-ai-translation' );
 			wp_enqueue_script( 'tpscript' );
 			wp_localize_script( 'tpscript', 'extradata', $extra_data );

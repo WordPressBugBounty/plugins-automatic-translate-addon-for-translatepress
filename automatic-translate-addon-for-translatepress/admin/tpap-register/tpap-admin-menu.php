@@ -272,6 +272,7 @@ class TranslatepressAutomaticTranslateAddonFree {
 
 		$valid_tabs = [
 			'dashboard'       => esc_html__('Dashboard', 'automatic-translate-addon-for-translatepress'),
+			'seo'             => esc_html__('SEO', 'automatic-translate-addon-for-translatepress'),
 			'license'         => esc_html__('License', 'automatic-translate-addon-for-translatepress'),
 			'ai-translations' => esc_html__('Documentation', 'automatic-translate-addon-for-translatepress'),
 			'free-vs-pro'     => esc_html__('Free vs Pro', 'automatic-translate-addon-for-translatepress'),
@@ -282,8 +283,9 @@ class TranslatepressAutomaticTranslateAddonFree {
 				array(
 					'dashboard' => esc_html__( 'Dashboard', 'automatic-translate-addon-for-translatepress' ),
 					'settings'  => esc_html__( 'Settings', 'automatic-translate-addon-for-translatepress' ),
+					'seo'       => esc_html__( 'SEO', 'automatic-translate-addon-for-translatepress' ),
 				),
-				array_slice( $valid_tabs, 1 )
+				array_slice( $valid_tabs, 2 )
 			);
 		}
 
@@ -361,8 +363,9 @@ class TranslatepressAutomaticTranslateAddonFree {
 				<?php
 				$tab_view_files = array(
 					'dashboard'       => 'dashboard.php',
-					'ai-translations' => 'ai-translations.php',
 					'settings'        => 'settings.php',
+					'seo'             => 'seo.php',
+					'ai-translations' => 'ai-translations.php',
 					'license'         => 'license.php',
 					'free-vs-pro'     => 'free-vs-pro.php',
 				);

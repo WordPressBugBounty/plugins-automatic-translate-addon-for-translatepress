@@ -1,11 +1,11 @@
-﻿=== AI Translation For TranslatePress ===
+=== AI Translation For TranslatePress ===
 Contributors: narinder-singh, satindersingh, coolplugins
 Donate link: https://paypal.me/CoolPlugins/10USD/
 Tags: AI translation, translate, Translatepress, multilingual, automatic translation
 Requires at least: 5.0
 Tested up to: 7.1
 Requires PHP: 5.6
-Stable tag: 2.0.9
+Stable tag: 2.1.0
 License: GPLv2 or later 
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Auto-translate unlimited strings and characters using AI & Machine Translation tools without any external API Key!
@@ -48,6 +48,10 @@ https://youtu.be/LQDCRpGEUxc
 
 * **Edit Translations:**  After automatic translation, if you are not satisfied with the translated content, you can manually edit it for better accuracy and readability.
 
+* **Automatic SEO Meta Translation:** Automatically translate supported SEO meta details into your selected language, improving multilingual SEO.
+
+* **Manual URL Slug Translation:** Manually translate post, page, term, taxonomy, and post type base slugs.
+
 > *"If you spend too much time thinking about a thing, you'll never get it done. Stop wasting time, complete work smartly & quickly!"*
 
 ### Pro Features
@@ -68,6 +72,8 @@ https://youtu.be/LQDCRpGEUxc
 
 * **Clear Translation:** Quickly remove existing automatic translations from supported pages when you want to reset the translated content and start the translation process again. 
 
+* **Automatic URL Slug Translation:** Translate post, page, term, taxonomy, and post type base slugs automatically using AI.
+
 ### Free vs. Pro Version Comparison
 
 **Free Version:**
@@ -78,6 +84,8 @@ https://youtu.be/LQDCRpGEUxc
 ✅ Unlimited translations
 ✅ One-click automatic translation
 ✅ Manual editing of translated content
+✅ Automatic SEO meta translation
+✅ Manual slug translation
 ❌ OpenAI translation
 ❌ Gemini AI translation
 ❌ Anthropic Translation
@@ -85,6 +93,7 @@ https://youtu.be/LQDCRpGEUxc
 ❌ Automatic language detection
 ❌ Bulk Translation
 ❌ Clear translation
+❌ Automatic slug translation
 ❌ Premium Support
 
 **Pro Version:**
@@ -98,6 +107,8 @@ https://youtu.be/LQDCRpGEUxc
 ✅ Clear Translation
 ✅ Front-end page translation
 ✅ Automatic language detection
+✅ Automatic SEO meta translation
+✅ Automatic slug translation
 ✅ Premium Support (24-48 hour response time)
 
 **[Upgrade to Pro!!](https://coolplugins.net/product/automatic-translate-addon-for-translatepress-pro/?utm_source=tpa_plugin&utm_medium=readme&utm_campaign=get_pro&utm_content=buy_pro)**
@@ -110,6 +121,7 @@ https://youtu.be/LQDCRpGEUxc
 * **[AutoPoly - AI Translation For Polylang](https://coolplugins.net/product/automatic-translations-for-polylang/?utm_source=tpa_plugin&utm_medium=readme&utm_campaign=get_pro&utm_content=atfp_check_out)** duplicates your page or post titles, content, images, galleries, or meta fields, and automatically translates them into the selected language. Whether you're using Elementor or Gutenberg, this addon makes the translation process easier.
 * **[Linguator AI – Auto Translate & Create Multilingual Sites](https://go.coolplugins.net/ai-multilingual)** is a powerful multilingual plugin that helps you create and manage multilingual content on your WordPress website. Easily translate your **posts, pages, menus,** and **categories** into different languages using AI and connect with visitors worldwide.
 * **[AutoMLP – AI Translation for WPML](https://coolplugins.net/product/automlp-ai-translation-for-wpml/?utm_source=tpa_plugin&utm_medium=readme&utm_campaign=get_pro&utm_content=automlp_check_out)** is WPML automatic translation addon. It allows you to translate your WordPress website using different AI services like OpenAI, Google Gemini, or Chrome AI at low cost.
+* **[Toolkit for Polylang – Translation Inspector & Duplicate Content](https://wordpress.org/plugins/duplicate-content-addon-for-polylang/)** is a powerful addon for Polylang that scans and manages your Polylang website for missing translations, outdated content, URLs & routing, site setup, Elementor translation, and more issues from one place.
 
 ### Special THANKS!
 Special thanks to [TranslatePress – Translate Multilingual sites](https://wordpress.org/plugins/translatepress-multilingual/) plugin author, cozmoslabs, Razvan Mocanu, for creating an awesome plugin for translations and also thanks to Yandex for providing a translate widget for websites.
@@ -148,6 +160,12 @@ Yes, you can still manually edit the translated text using TranslatePress.
 = Is the translation guaranteed to be accurate? =
 No, the plugin uses machine translation, which can be inaccurate. So, we recommend you to review all translated content before publishing it.
 
+= Can I automatically translate SEO details? =
+Yes, you can automatically translate SEO details into your selected language to help localize your website's SEO content.
+
+= Can I automatically translate URL slugs using AutoTP? =
+Automatic URL slug translation is available in the Pro version of AutoTP. You can upgrade to Pro to use this feature. In the free version, you can still manually translate URL slugs using the String Translation editor.
+
 = Do I need to install TranslatePress first? =
 Yes, you need to install and activate the free version of "TranslatePress – Translate Multilingual sites" before using this addon.
 
@@ -161,6 +179,13 @@ The plugin focuses on translating content available through TranslatePress. Your
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team helps validate, triage, and handle any security vulnerabilities. [Report a security vulnerability](https://patchstack.com/database/wordpress/plugin/automatic-translate-addon-for-translatepress/vdp)
 
 == Changelog ==
+
+= Version 2.1.0 || 26/October/2026 =
+- **Added:** Manual slug translation support for TranslatePress.
+- **Added:** Automatic SEO meta translations support.
+- **Added:** Image title translation compatibility.
+- **Improved:** UI Improvements.
+
 = Version 2.0.9 || 07/October/2026 =
 - **Improved:** Chrome AI Translation Provider configuration UI improvements.
 

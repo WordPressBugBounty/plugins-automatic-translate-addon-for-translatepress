@@ -172,3 +172,23 @@ if ( ! function_exists( 'tpa_get_visible_builtin_ai_provider_keys' ) ) {
 		return array( 'chrome', 'edge' );
 	}
 }
+
+if ( ! function_exists( 'tpa_get_meta_group_label' ) ) {
+	/**
+	 * Retrieve TranslatePress meta group label.
+	 *
+	 * @return string
+	 */
+	function tpa_get_meta_group_label() {
+		$label = '';
+		if ( class_exists( 'TRP_Translate_Press' ) ) {
+			$trp                = TRP_Translate_Press::get_trp_instance();
+			$translation_render = $trp->get_component( 'translation_render' );
+			if ( $translation_render && method_exists( $translation_render, 'get_meta_group_label' ) ) {
+				$label = $translation_render->get_meta_group_label();
+			}
+		}
+		return $label;
+	}
+}
+

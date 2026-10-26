@@ -358,26 +358,42 @@ const tpAutoTranslator = (function (window, $) {
   }
   // open popup on autotranslate button click
   function openSettingsModel() {
-    //Get Dictionary Ids
+    const seoEnabled = (typeof configData !== "undefined" && configData && configData.seo_enabled === "1") || (typeof window !== "undefined" && window.extradata && window.extradata.seo_enabled === "1");
+    const seoGroupLabel = (typeof configData !== "undefined" && configData && configData.seo_meta_group_label) ? configData.seo_meta_group_label : ((typeof window !== "undefined" && window.extradata && window.extradata.seo_meta_group_label) ? window.extradata.seo_meta_group_label : "Meta Information");
+
+    // Reset ID collectors for each open.
+    dict_id.length = 0;
+    gettxt_id.length = 0;
+
+    //Get Dictionary Ids (String List)
     $('#trp-string-categories optgroup option[data-group="String List"]').each(
-      function (x, el) {
-        var data_group = $(this).attr("data-group");
+      function () {
         var database_id = $(this).attr("data-database-id");
-        var id = $(this).attr("value");
-        var person = database_id;
-        dict_id[x] = database_id;
+        if (database_id && dict_id.indexOf(database_id) === -1) {
+          dict_id.push(database_id);
+        }
       }
     );
+
+    // Include SEO / Meta Information dictionary strings when SEO helpers are available.
+    if (seoEnabled) {
+      const metaSelector = '#trp-string-categories optgroup option[data-group="' + seoGroupLabel + '"], #trp-string-categories optgroup option[data-group="Meta Information"], #trp-string-categories optgroup option[data-group="SEO / Meta Information"]';
+      $(metaSelector).each(function () {
+        var database_id = $(this).attr("data-database-id");
+        if (database_id && dict_id.indexOf(database_id) === -1) {
+          dict_id.push(database_id);
+        }
+      });
+    }
 
     //Get Gettext Ids
     $(
       '#trp-string-categories optgroup option[data-group="Gettext Strings"]'
-    ).each(function (x, el) {
-      var data_group = $(this).attr("data-group");
+    ).each(function () {
       var database_id = $(this).attr("data-database-id");
-      var id = $(this).attr("value");
-      var person = database_id;
-      gettxt_id[x] = database_id;
+      if (database_id && gettxt_id.indexOf(database_id) === -1) {
+        gettxt_id.push(database_id);
+      }
     });
 
     var getSelectedlang = $("#trp-language-select").val();
@@ -403,20 +419,114 @@ const tpAutoTranslator = (function (window, $) {
     createPopup();
   }
 
+  function getSeoNoticeHtml(context) {
+    const seoEnabled = (typeof configData !== 'undefined' && configData.seo_enabled != null)
+      ? (configData.seo_enabled === '1' || configData.seo_enabled === true)
+      : false;
+    const slugEnabled = (typeof configData !== 'undefined' && configData.slug_enabled != null)
+      ? (configData.slug_enabled === '1' || configData.slug_enabled === true)
+      : false;
+
+    const checkSeo = true;
+    const checkSlug = true;
+
+    const seoMissing = checkSeo && !seoEnabled;
+    const slugMissing = checkSlug && !slugEnabled;
+
+    if (!seoMissing && !slugMissing) {
+      return '';
+    }
+
+    const notices = (typeof configData !== 'undefined' && configData.seo_slug_notices) ? configData.seo_slug_notices : {};
+    let title = '';
+    let message = '';
+    let linkText = '';
+
+    if (seoMissing && slugMissing) {
+      title = notices.both_disabled_title || 'SEO & slug translation are disabled';
+      message = notices.both_disabled || 'Enable SEO and slug translation to include SEO content and URL slugs.';
+      linkText = notices.both_enable_link || 'Enable SEO & Slug Translation';
+    } else if (seoMissing) {
+      title = notices.seo_disabled_title || 'SEO translation is disabled';
+      message = notices.seo_disabled || 'Enable SEO translation to include SEO content.';
+      linkText = notices.seo_enable_link || 'Enable SEO Translation';
+    } else {
+      title = notices.slug_disabled_title || 'Slug translation is disabled';
+      message = notices.slug_disabled || 'Enable slug translation to include URL slugs.';
+      linkText = notices.slug_enable_link || 'Enable Slug Translation';
+    }
+
+    const settingsUrl = (typeof configData !== 'undefined' && configData.seo_settings_url)
+      ? configData.seo_settings_url
+      : ((typeof configData !== 'undefined' && configData.dashboard_url)
+        ? configData.dashboard_url + '&tab=seo'
+        : '/wp-admin/admin.php?page=translatepress-tpap-dashboard&tab=seo');
+
+    if (context === 'sidebar') {
+      if (seoMissing && !slugMissing) {
+        title = notices.sidebar_seo_title || 'SEO Translation Disabled';
+        message = notices.sidebar_seo_description || 'Enable it to translate SEO content.';
+      } else if (slugMissing && !seoMissing) {
+        title = notices.sidebar_slug_title || 'Slug Translation Disabled';
+        message = notices.sidebar_slug_description || 'Enable it to translate URL slugs.';
+      }
+      const linkHtml = settingsUrl
+        ? '<a href="' + settingsUrl + '" target="_blank" rel="noopener noreferrer" class="tpa-seo-notice-card-link">' +
+            linkText + ' &rarr;</a>'
+        : '';
+      return '<div class="tpa-seo-notice-card">' +
+        '<span class="tpa-seo-notice-card-icon" aria-hidden="true">' +
+          '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+            '<circle cx="10" cy="10" r="10" fill="#0284c7"/>' +
+            '<path d="M10 5a1.25 1.25 0 100 2.5 1.25 1.25 0 000-2.5zm-1 4.25a.75.75 0 011.5 0v5a.75.75 0 01-1.5 0v-5z" fill="#ffffff"/>' +
+          '</svg>' +
+        '</span>' +
+        '<div class="tpa-seo-notice-card-body">' +
+          '<div class="tpa-seo-notice-card-title">' + title + '</div>' +
+          '<div class="tpa-seo-notice-card-desc">' + message + '</div>' +
+          linkHtml +
+        '</div>' +
+      '</div>';
+    }
+
+    const linkHtml = settingsUrl
+      ? ' <a href="' + settingsUrl + '" target="_blank" rel="noopener noreferrer" class="tpa-seo-notice-link">' + (notices.enable_link || 'here') + ' &rarr;</a>'
+      : '';
+
+    const cls = context ? 'tpa-seo-notice tpa-seo-notice--' + context : 'tpa-seo-notice';
+
+    return '<div class="' + cls + '">' +
+      '<span class="tpa-seo-notice-text">* ' + message + '</span>' +
+      linkHtml +
+    '</div>';
+  }
+
   // integrates auto translator button
   function addAutoTranslatepressBtn(default_lang, getSelectedlang) {
     $("#trp-language-switch").before(
-      '<div><label class="tpa-steps">Step 1 - Select Language</label></div>'
+      '<div class="tpa-step-one-heading">' +
+        '<div class="tpa-step-two-label">STEP 1</div>' +
+        '<h3 class="tpa-step-two-title">Select language</h3>' +
+      '</div>'
     );
-    $("#trp-next-previous").after(
-      '<div><label class="tpa-steps">Step 2 - Click Auto Translate Button</label></div><button id="tpa-auto-btn">Auto Translate</button><div class="tpa-user-message"></div>'
+    $("#trp-next-previous").prevAll().addBack().wrapAll('<div class="tpa-step-one-card"></div>');
+    $(".tpa-step-one-card").after(
+      '<div class="tpa-step-two-card">' +
+        '<div class="tpa-step-two-label">STEP 2</div>' +
+        '<h3 class="tpa-step-two-title">Translate this page</h3>' +
+        '<p class="tpa-step-two-desc">Automatically translate all plain text strings on the current page.</p>' +
+        '<button id="tpa-auto-btn" class="is-disable" disabled><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0"><path d="m9 3 2.7 6.3L18 12l-6.3 2.7L9 21l-2.7-6.3L0 12l6.3-2.7L9 3Zm10-3 1.5 3.5L24 5l-3.5 1.5L19 10l-1.5-3.5L14 5l3.5-1.5L19 0Zm0 15 1.2 2.8L23 19l-2.8 1.2L19 23l-1.2-2.8L15 19l2.8-1.2L19 15Z"/></svg><span>Auto Translate</span></button>' +
+        '<div class="tpa-user-message"></div>' +
+        '<div class="tpa-sidebar-seo-notice-wrap" style="display:none;">' + getSeoNoticeHtml('sidebar') + '</div>' +
+      '</div>'
     );
 
     // if (default_lang == getSelectedlang) {
     $("#tpa-auto-btn").removeClass("is-enable");
     $("#tpa-auto-btn").addClass("is-disable");
     $("#tpa-auto-btn").attr('disabled', true);
-    $(".tpa-user-message").html('*To enable the button, change the default language in Step 1.');
+    $(".tpa-user-message").html('* Change the default language in Step 1 to enable Auto Translate.').show();
+    $(".tpa-sidebar-seo-notice-wrap").hide();
     // } else {
     //   $("#tpa-auto-btn").addClass("is-enable");
     //   $("#tpa-auto-btn").removeClass("is-disable");
@@ -458,11 +568,15 @@ const tpAutoTranslator = (function (window, $) {
     if (newButtonState) {
       $("#tpa-auto-btn").addClass("is-enable").removeClass("is-disable");
       $("#tpa-auto-btn").attr('disabled', false);
-      $(".tpa-user-message").html('Translate all plain strings of current page.');
+      $(".tpa-user-message").empty().hide();
+      if ($(".tpa-sidebar-seo-notice-wrap").children().length > 0) {
+        $(".tpa-sidebar-seo-notice-wrap").show();
+      }
     } else {
       $("#tpa-auto-btn").addClass("is-disable").removeClass("is-enable");
       $("#tpa-auto-btn").attr('disabled', true);
-      $(".tpa-user-message").html('*To enable the button, change the default language in Step 1.');
+      $(".tpa-user-message").html('* Change the default language in Step 1 to enable Auto Translate.').show();
+      $(".tpa-sidebar-seo-notice-wrap").hide();
     }
   }
 
@@ -819,15 +933,7 @@ const tpAutoTranslator = (function (window, $) {
     $(".chrome-ai-translator-container").css("display", "flex").hide().fadeIn("slow");
   }
 
-  function onChromeTranslateClick(){
-    onBuiltinAITranslateClick('chrome');
-  }
-
-  function onEdgeTranslateClick(){
-    onBuiltinAITranslateClick('edge');
-  }
-
-  function addStringsInModal(tr_type, default_code){
+function addStringsInModal(tr_type, default_code){
     var language_code = localStorage.getItem("language_name");
     var default_lang = localStorage.getItem("default_language");
     var current_page_db_id = localStorage.getItem("dictionary_id");
@@ -1186,6 +1292,7 @@ const tpAutoTranslator = (function (window, $) {
             ${cardsHTML}
           </div>
           <div class="tpa-provider-footer">
+            <div class="tpa-modal-seo-notice-wrap">${getSeoNoticeHtml('popup')}</div>
             <button type="button" class="tpa-provider-footer-btn tpa-provider-start" id="tpa-provider-start" disabled>Start Translation</button>
           </div>
         </div>
@@ -1413,9 +1520,7 @@ const tpAutoTranslator = (function (window, $) {
     return default_code;
   }
 
-
-
-  function initializeClipboard() {
+function initializeClipboard() {
     if (typeof ChromeAiTranslator !== 'undefined' && ChromeAiTranslator.initializeClipboard) {
       ChromeAiTranslator.initializeClipboard();
     }
