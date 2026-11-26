@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Author: Cool Plugins
  * Author URI: https://coolplugins.net/?utm_source=tpa_plugin&utm_medium=inside&utm_campaign=author_page&utm_content=plugins_list
  * Plugin URI:
- * Version: 2.1.0
+ * Version: 2.1.1
  * License: GPL2
  * Text Domain:automatic-translate-addon-for-translatepress
  * Requires Plugins: translatepress-multilingual
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( defined( 'TPA_VERSION' ) ) {
 	return;
 }
-define( 'TPA_VERSION', '2.1.0' );
+define( 'TPA_VERSION', '2.1.1' );
 define( 'TPA_FILE', __FILE__ );
 define( 'TPA_PATH', plugin_dir_path( TPA_FILE ) );
 define( 'TPA_URL', plugin_dir_url( TPA_FILE ) );
@@ -48,7 +48,6 @@ if ( ! class_exists( 'TranslatePressAddon' ) ) {
 			if ( ! is_admin() ) {
 				add_action( 'trp_translation_manager_footer', array( $this, 'tpa_register_assets' ) );
 			}
-			add_action( 'admin_init', array( $this, 'tpa_tranlatedata_review_notice' ) );
 			add_action( 'wp_ajax_tpa_get_strings', array( $this, 'tpa_getstrings' ) );
 			add_action( 'wp_ajax_tpa_save_translations', array( $this, 'tpa_save_translations' ) );
 			add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), array( $this, 'tpa_settings_page_link' ) );
@@ -57,11 +56,11 @@ if ( ! class_exists( 'TranslatePressAddon' ) ) {
 			add_action( 'wp_ajax_tpa_install_plugin', array( $this, 'tpa_install_plugin' ) );
 			add_action( 'wp_ajax_tpa_save_provider_states', array( $this, 'tpa_save_provider_states' ) );
 			add_action( 'manage_posts_extra_tablenav', array( $this, 'tpa_render_bulk_translate_button' ), 20, 1 );
-			// Initialize cron
-			$this->init_cron();
+			// Register CPFM review ask, deactivation feedback and opt-in notice.
+			add_action( 'init', array( $this, 'register_cpfm_notices' ), 999 );
 
-			// Initialize feedback notice.
-			$this->init_feedback_notice();
+			// Boot the CPFM usage cron (unconditional so wp-cron.php can run it).
+			$this->init_cpfm_cron();
 
 			// Load admin styles/scripts only on the login and admin screens.
 			add_action( 'admin_enqueue_scripts', array( $this, 'tpa_enqueue_admin_assets' ) );
@@ -394,56 +393,279 @@ if ( ! class_exists( 'TranslatePressAddon' ) ) {
 		}
 
 		/**
-		 * Initialize the cron job for the plugin.
+		 * Register CPFM review ask, deactivation feedback and usage-data opt-in notice.
+		 *
+		 * @since 2.1.1
+		 * @return void
 		 */
-		public function init_cron(){
-		// if (is_admin()) {
-			
-				require_once TPA_PATH . '/admin/cpfm-feedback/cron/tpa-cron.php';
-			$cron = new TPA_cronjob();
-			$cron->tpa_cron_init_hooks();
-		// }
-		}
-
-		public function init_feedback_notice() {
-			if (is_admin()) {
-			
-				if(!class_exists('CPFM_Feedback_Notice')){
-					require_once TPA_PATH . '/admin/cpfm-feedback/cpfm-common-notice.php';
-					
-				}
-			    add_action('cpfm_register_notice',array($this,'tpa_register_feedback_notice'));
-				add_action('cpfm_after_opt_in_tpa',array($this,'tpa_after_opt_in_callback'));
-		    }
-		}
-
-		public function tpa_after_opt_in_callback($category) {
-			if ($category === 'cool_translations') {
-				update_option( 'tpa_feedback_opt_in', 'yes' );
-				TPA_cronjob::tpa_send_data();
-			}
-		}
-		
-		public function tpa_register_feedback_notice() {
-			if (!class_exists('CPFM_Feedback_Notice') || !current_user_can('manage_options')) {
+		public function register_cpfm_notices() {
+			if ( ! is_admin() || ! class_exists( 'TRP_Translate_Press' ) ) {
 				return;
 			}
-			
-			$notice = [
-				'title' => esc_html__('AI Translation For TranslatePress', 'automatic-translate-addon-for-translatepress'),
-				'message' => esc_html__('Help us make this plugin more compatible with your site by sharing non-sensitive site data.', 'automatic-translate-addon-for-translatepress'),
-				'pages' => ['translatepress-tpap-dashboard'],
-				'always_show_on' => ['translatepress-tpap-dashboard'], // This enables auto-show
-				'plugin_name'=>'tpa'
-			];
-			CPFM_Feedback_Notice::cpfm_register_notice('cool_translations', $notice);
-				if (!isset($GLOBALS['cool_plugins_feedback'])) {
-					$GLOBALS['cool_plugins_feedback'] = [];
-				}
-				$GLOBALS['cool_plugins_feedback']['cool_translations'][] = $notice;
-			
-			
+
+			static $registered = false;
+			if ( $registered ) {
+				return;
+			}
+			$registered = true;
+
+			$loader = TPA_PATH . 'admin/cpfm-feedback/class-cpfm-loader.php';
+			if ( ! file_exists( $loader ) ) {
+				return;
+			}
+
+			require_once $loader;
+			if ( class_exists( 'CPFM_Loader' ) ) {
+				CPFM_Loader::load();
+			}
+
+			$name = 'AI Translation For TranslatePress';
+			$page = 'translatepress-tpap-dashboard';
+
+			// The Pro addon owns the review ask and deactivation feedback while it is active.
+			$pro_active = defined( 'TPAP_VERSION' );
+
+			// Same conditions as the legacy review notice.
+			if ( class_exists( 'CPFM_Review' ) && ! $pro_active && $this->tpa_review_is_eligible() ) {
+				CPFM_Review::cpfm_register(
+					array(
+						'id'          => 'tpa',
+						'plugin_file' => TPA_FILE,
+						'plugin_name' => $name,
+						'review_url'  => 'https://wordpress.org/support/plugin/automatic-translate-addon-for-translatepress/reviews/#new-post',
+						'capability'  => 'activate_plugins',
+						'quiet_days'  => 0,
+						'own_screens' => array( 'settings_page_' . $page ),
+						// Eligibility (50K translated characters) is checked before registering.
+						'trigger'     => array(
+							'type'  => 'install_age',
+							'hours' => 0,
+						),
+						'notice'      => array(
+							'enabled'        => true,
+							'template'       => 'two_step',
+							'screens'        => array( 'plugins' ),
+							'inline_screens' => array(),
+							'defer_screens'  => array(),
+						),
+						'row'         => array( 'enabled' => true ),
+						'legacy'      => array(
+							'done_options'  => array(
+								'tpa-ratingDiv'               => array( 'yes', 'done', 'dismissed' ),
+								'cpt_review_notice_dismissed' => array( 'in_key' => 'tpa' ),
+							),
+							'install_dates' => array( 'tpa-install-date', 'tpa-installDate' ),
+						),
+						'i18n'        => array(
+							'like_question' => sprintf(
+								/* translators: %s: plugin name. */
+								__( 'Do you like the %s plugin?', 'automatic-translate-addon-for-translatepress' ),
+								$name
+							),
+							'yes_button'    => __( 'Yes, I like it', 'automatic-translate-addon-for-translatepress' ),
+							'dismiss_link'  => __( 'Not good, dismiss', 'automatic-translate-addon-for-translatepress' ),
+							'later_link'    => __( 'Ask me later', 'automatic-translate-addon-for-translatepress' ),
+							'thanks_line'   => __( 'That is great to hear! A quick review on WordPress.org would really help us.', 'automatic-translate-addon-for-translatepress' ),
+							'submit_button' => __( 'Submit review', 'automatic-translate-addon-for-translatepress' ),
+							'no_link'       => __( 'I do not like it, dismiss', 'automatic-translate-addon-for-translatepress' ),
+							'row_question'  => __( 'Do you like this plugin?', 'automatic-translate-addon-for-translatepress' ),
+							'inline_title'  => sprintf(
+								/* translators: %s: plugin name. */
+								__( 'Enjoying %s?', 'automatic-translate-addon-for-translatepress' ),
+								$name
+							),
+							'inline_text'   => __( 'A short review helps other site owners find it.', 'automatic-translate-addon-for-translatepress' ),
+							'close_label'   => __( 'Close', 'automatic-translate-addon-for-translatepress' ),
+						),
+					)
+				);
+			}
+
+			if ( class_exists( 'CPFM_Deactivation_Feedback' ) && ! $pro_active ) {
+				CPFM_Deactivation_Feedback::cpfm_register(
+					array(
+						'id'                     => 'tpa',
+						'slug'                   => 'automatic-translate-addon-for-translatepress',
+						'plugin_name'            => $name,
+						'version'                => TPA_VERSION,
+						'api'                    => TPA_FEEDBACK_API,
+						// Keep the legacy key + install-date option so site_id stays stable on the feedback server.
+						'site_key'               => '17',
+						'install_date_option'    => 'tpa-install-date',
+						'initial_version_option' => 'tpa_initial_save_version',
+						'reasons'                => array(
+							'not_working'  => array(
+								'title'       => __( "The plugin isn't working", 'automatic-translate-addon-for-translatepress' ),
+								'placeholder' => __( 'Which problem did you run into? We read every reply.', 'automatic-translate-addon-for-translatepress' ),
+							),
+							'not_expected' => array(
+								'title'       => __( "It didn't do what I expected", 'automatic-translate-addon-for-translatepress' ),
+								'placeholder' => __( 'What were you hoping it would do?', 'automatic-translate-addon-for-translatepress' ),
+							),
+							'found_better' => array(
+								'title'       => __( 'I found a better plugin', 'automatic-translate-addon-for-translatepress' ),
+								'placeholder' => __( 'Mind sharing which one?', 'automatic-translate-addon-for-translatepress' ),
+							),
+							'temporary'    => array(
+								'title'       => __( "It's a temporary deactivation", 'automatic-translate-addon-for-translatepress' ),
+								'placeholder' => '',
+							),
+							'other'        => array(
+								'title'       => __( 'Another reason', 'automatic-translate-addon-for-translatepress' ),
+								'placeholder' => __( 'Please tell us more', 'automatic-translate-addon-for-translatepress' ),
+							),
+						),
+						'i18n'                   => array(
+							'title'        => __( 'Before you go…', 'automatic-translate-addon-for-translatepress' ),
+							/* translators: %s: plugin name (bold). */
+							'intro'        => __( 'What made you deactivate %s? Your answer helps us fix it.', 'automatic-translate-addon-for-translatepress' ),
+							'submit'       => __( 'Submit & Deactivate', 'automatic-translate-addon-for-translatepress' ),
+							'skip'         => __( 'Skip & Deactivate', 'automatic-translate-addon-for-translatepress' ),
+							'deactivating' => __( 'Deactivating…', 'automatic-translate-addon-for-translatepress' ),
+							'pick_reason'  => __( 'Please choose a reason.', 'automatic-translate-addon-for-translatepress' ),
+							'close_label'  => __( 'Close', 'automatic-translate-addon-for-translatepress' ),
+							/* translators: %s: company name. */
+							'byline'       => __( 'A plugin by %s', 'automatic-translate-addon-for-translatepress' ),
+							'consent'      => __( 'Submitting shares your reason plus your site URL, admin email and basic environment details (PHP, WordPress, active plugins). Skip & Deactivate sends nothing.', 'automatic-translate-addon-for-translatepress' ),
+						),
+					)
+				);
+			}
+
+			// Register the "Help Improve Plugins" opt-in popup.
+			if ( class_exists( 'CPFM_Feedback_Notice' ) ) {
+				CPFM_Feedback_Notice::cpfm_register_notice(
+					'cool_translations',
+					array(
+						'title'          => __( 'Translation Plugins by Cool Plugins', 'automatic-translate-addon-for-translatepress' ),
+						'message'        => __( 'Help us make this plugin more compatible with your site by sharing non-sensitive site data.', 'automatic-translate-addon-for-translatepress' ),
+						'plugin_name'    => 'tpa',
+						'pages'          => array( $page ),
+						'always_show_on' => array( $page ),
+						'i18n'           => array(
+							'panel_title' => __( 'Help Improve Plugins', 'automatic-translate-addon-for-translatepress' ),
+							'yes_label'   => __( "Yes, it's OK", 'automatic-translate-addon-for-translatepress' ),
+							'no_label'    => __( 'No, Thanks', 'automatic-translate-addon-for-translatepress' ),
+							'more_info'   => __( 'More info', 'automatic-translate-addon-for-translatepress' ),
+						),
+					)
+				);
+
+				add_action( 'cpfm_after_opt_in_tpa', array( $this, 'tpa_cpfm_after_opt_in' ), 10, 0 );
+				add_action( 'cpfm_after_opt_out_tpa', array( $this, 'tpa_cpfm_after_opt_out' ), 10, 0 );
+			}
+
+			// Keep the review ask off the plugin's own dashboard.
+			add_action( 'admin_notices', array( $this, 'tpa_cpfm_hide_review_on_dashboard' ), 0 );
 		}
+
+		/**
+		 * Legacy review-notice conditions: not rated, not dismissed, 50K+ characters translated.
+		 *
+		 * @since 2.1.1
+		 * @return bool
+		 */
+		private function tpa_review_is_eligible() {
+			$already_rated = get_option( 'tpa-ratingDiv' );
+			if ( false !== $already_rated && 'no' !== $already_rated && '' !== $already_rated ) {
+				return false;
+			}
+
+			$dismissed = get_option( 'cpt_review_notice_dismissed', array() );
+			if ( is_array( $dismissed ) && ! empty( $dismissed['tpa'] ) ) {
+				return false;
+			}
+
+			if ( ! class_exists( 'Tpa_Dashboard' ) ) {
+				return false;
+			}
+
+			$data  = Tpa_Dashboard::get_translation_data( 'tpa' );
+			$chars = is_array( $data ) && isset( $data['total_character_count'] ) ? absint( $data['total_character_count'] ) : 0;
+
+			return $chars >= 50000;
+		}
+
+		/**
+		 * Schedule the usage cron once the user opts in.
+		 *
+		 * @since 2.1.1
+		 * @return void
+		 */
+		public function tpa_cpfm_after_opt_in() {
+			update_option( 'tpa_feedback_opt_in', 'yes' );
+			if ( class_exists( 'CPFM_Usage_Cron' ) ) {
+				CPFM_Usage_Cron::cpfm_schedule_event( 'tpa_extra_data_update' );
+			}
+		}
+
+		/**
+		 * Clear the usage cron once the user opts out.
+		 *
+		 * @since 2.1.1
+		 * @return void
+		 */
+		public function tpa_cpfm_after_opt_out() {
+			update_option( 'tpa_feedback_opt_in', 'no' );
+			wp_clear_scheduled_hook( 'tpa_extra_data_update' );
+		}
+
+		/**
+		 * Remove the CPFM review notice on the plugin's own dashboard screen.
+		 *
+		 * @since 2.1.1
+		 * @return void
+		 */
+		public function tpa_cpfm_hide_review_on_dashboard() {
+			$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+			if ( ! $screen || empty( $screen->id ) ) {
+				return;
+			}
+			if ( false === strpos( (string) $screen->id, 'translatepress-tpap-dashboard' ) ) {
+				return;
+			}
+			if ( class_exists( 'CPFM_Review_Notice' ) ) {
+				remove_action( 'admin_notices', array( 'CPFM_Review_Notice', 'cpfm_maybe_render' ), 10 );
+			}
+		}
+
+		/**
+		 * Boot and register the CPFM usage cron.
+		 *
+		 * @since 2.1.1
+		 * @return void
+		 */
+		public function init_cpfm_cron() {
+			$cron_file = TPA_PATH . 'admin/cpfm-feedback/cron/class-cron.php';
+			if ( file_exists( $cron_file ) ) {
+				require_once $cron_file;
+			}
+			$env_file = TPA_PATH . 'admin/cpfm-feedback/class-cpfm-environment.php';
+			if ( file_exists( $env_file ) ) {
+				require_once $env_file;
+			}
+
+			if ( ! class_exists( 'CPFM_Usage_Cron' ) ) {
+				return;
+			}
+
+			CPFM_Usage_Cron::cpfm_register(
+				array(
+					'id'                      => 'tpa',
+					'plugin_name'             => 'AI Translation For TranslatePress',
+					'version'                 => TPA_VERSION,
+					'api'                     => TPA_FEEDBACK_API,
+					'cron_hook'               => 'tpa_extra_data_update',
+					'consent_override_option' => 'tpa_feedback_opt_in',
+					'consent_master_option'   => 'cpfm_opt_in_choice_cool_translations',
+					// Keep the legacy key + install-date option so site_id stays stable on the feedback server.
+					'install_date_option'     => 'tpa-install-date',
+					'initial_version_option'  => 'tpa_initial_save_version',
+					'site_key'                => '17',
+				)
+			);
+		}
+
 		/**
 		 * Set settings on plugin activation.
 		 */
@@ -480,11 +702,8 @@ if ( ! class_exists( 'TranslatePressAddon' ) ) {
 
 
 
-			$get_opt_in = get_option('tpa_feedback_opt_in');
-			
-			if ($get_opt_in =='yes' && !wp_next_scheduled('tpa_extra_data_update')) {
-
-				wp_schedule_event(time(), 'every_30_days', 'tpa_extra_data_update');
+			if ( 'yes' === get_option( 'tpa_feedback_opt_in' ) && class_exists( 'CPFM_Usage_Cron' ) ) {
+				CPFM_Usage_Cron::cpfm_schedule_event( 'tpa_extra_data_update' );
 			}
 
 
@@ -591,21 +810,6 @@ if ( ! class_exists( 'TranslatePressAddon' ) ) {
 			exit;
 		}
 
-		/**
-		 *  Show review notice of translate data.
-		 */
-		public function tpa_tranlatedata_review_notice() {
-			$already_rated     = get_option( 'tpa-ratingDiv' ) != false ? get_option( 'tpa-ratingDiv' ) : 'no';
-			if(class_exists('Tpa_Dashboard') && ($already_rated === 'no') && !defined( 'TPAP_VERSION' )) {
-				Tpa_Dashboard::review_notice(
-					'tpa', // Required
-					'AI Translation For TranslatePress', // Required
-					'https://wordpress.org/support/plugin/automatic-translate-addon-for-translatepress/reviews/#new-post' // Required
-					
-				);
-			}
-		}
-
 		/*
 		|------------------------------------------------------------------------
 		|  Hide unrelated notices
@@ -698,8 +902,6 @@ if ( ! class_exists( 'TranslatePressAddon' ) ) {
 			if ( is_admin() && !defined( 'TPAP_VERSION' ) ) {
 				require_once TPA_PATH . 'includes/helpers.php';
 				include_once TPA_PATH . 'admin/tpap-register/tpap-admin-menu.php';
-				/** Feedback form after deactivation */
-				require_once __DIR__ . '/admin/feedback/admin-feedback-form.php';
 			}
 		}
 
@@ -1071,53 +1273,6 @@ if ( ! class_exists( 'TranslatePressAddon' ) ) {
 		}
 
 		echo '<a type="button" class="button tpa-bulk-translate-btn" rel="noopener noreferrer" href="https://coolplugins.net/product/automatic-translate-addon-for-translatepress-pro/?utm_source=tpa_plugin&utm_medium=inside&utm_campaign=get_pro&utm_content=bulk_translate#pricing" target="_blank">' . esc_html__( 'AI Translate (Pro)', 'automatic-translate-addon-for-translatepress' ) . '</a>';
-	}
-
-	public static function tpa_get_user_info() {
-		if ( ! current_user_can('manage_options') && ! wp_doing_cron() ) { 
-			return []; 
-		}
-		global $wpdb;
-		$server_info = [
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- $_SERVER variables don't require unslashing
-		'server_software'        => sanitize_text_field($_SERVER['SERVER_SOFTWARE'] ?? 'N/A'),
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- MySQL version query, caching not necessary as version rarely changes
-		'mysql_version'          => preg_replace('/[^0-9a-zA-Z.\-_]/', '', (string) $wpdb->get_var("SELECT VERSION()")),
-		'php_version'            => sanitize_text_field(phpversion()),
-		'wp_version'             => sanitize_text_field(get_bloginfo('version')),
-		'wp_debug'               => sanitize_text_field(defined('WP_DEBUG') && WP_DEBUG ? 'Enabled' : 'Disabled'),
-		'wp_memory_limit'        => sanitize_text_field(ini_get('memory_limit')),
-		'wp_max_upload_size'     => sanitize_text_field(ini_get('upload_max_filesize')),
-		'wp_permalink_structure' => sanitize_text_field(get_option('permalink_structure', 'Default')),
-		'wp_multisite'           => sanitize_text_field(is_multisite() ? 'Enabled' : 'Disabled'),
-		'wp_language'            => sanitize_text_field(get_option('WPLANG', get_locale()) ?: get_locale()),
-		'wp_prefix'              => sanitize_key($wpdb->prefix), // Sanitizing database prefix
-		];
-		$theme_data = [
-		'name'      => sanitize_text_field(wp_get_theme()->get('Name')),
-		'version'   => sanitize_text_field(wp_get_theme()->get('Version')),
-		'theme_uri' => esc_url(wp_get_theme()->get('ThemeURI')),
-		];
-		if (!function_exists('get_plugins')) {
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		}
-		$plugin_data = array_map(function ($plugin) {
-		$plugin_info = get_plugin_data(WP_PLUGIN_DIR . '/' . sanitize_text_field($plugin));
-		$author_url = ( isset( $plugin_info['AuthorURI'] ) && !empty( $plugin_info['AuthorURI'] ) ) ? esc_url( $plugin_info['AuthorURI'] ) : 'N/A';
-		$plugin_url = ( isset( $plugin_info['PluginURI'] ) && !empty( $plugin_info['PluginURI'] ) ) ? esc_url( $plugin_info['PluginURI'] ) : '';
-		return [
-			'name'       => sanitize_text_field($plugin_info['Name']),
-			'version'    => sanitize_text_field($plugin_info['Version']),
-			'plugin_uri' => !empty($plugin_url) ? $plugin_url : $author_url,
-		];
-		}, get_option('active_plugins', []));
-		return [
-			'server_info' => $server_info,
-			'extra_details' => [
-				'wp_theme' => $theme_data,
-				'active_plugins' => $plugin_data,
-			]
-		];
 	}
 		/**
 		* TranslatePressAddon Class Close

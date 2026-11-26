@@ -34,12 +34,8 @@
         }
 
         // If user opted in, schedule the cron job
-        if ($feedback_opt_in === 'yes' && !wp_next_scheduled('tpa_extra_data_update')) {
-            wp_schedule_event(time(), 'every_30_days', 'tpa_extra_data_update');   
-
-            if (class_exists('TPA_cronjob')) {
-                TPA_cronjob::tpa_send_data();
-            } 
+        if ($feedback_opt_in === 'yes' && class_exists('CPFM_Usage_Cron')) {
+            CPFM_Usage_Cron::cpfm_schedule_event('tpa_extra_data_update');
         }
     }
 ?>

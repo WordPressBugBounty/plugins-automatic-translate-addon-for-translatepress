@@ -5,7 +5,7 @@ Tags: AI translation, translate, Translatepress, multilingual, automatic transla
 Requires at least: 5.0
 Tested up to: 7.1
 Requires PHP: 5.6
-Stable tag: 2.1.0
+Stable tag: 2.1.1
 License: GPLv2 or later 
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Auto-translate unlimited strings and characters using AI & Machine Translation tools without any external API Key!
@@ -19,6 +19,8 @@ https://youtu.be/cLDKJ29tNc0?si=ig5y2H3b2M8anh4c
 Powered by advanced AI translator resources, it delivers accurate and fast translations, helping you reach a global audience with ease.
 
 https://youtu.be/LQDCRpGEUxc
+
+**[Upgrade to Pro!!](https://coolplugins.net/product/automatic-translate-addon-for-translatepress-pro/?utm_source=tpa_plugin&utm_medium=readme&utm_campaign=get_pro&utm_content=buy_pro)**
 
 ### Compatibility
 
@@ -119,7 +121,7 @@ https://youtu.be/LQDCRpGEUxc
 
 * **[LocoAI – Auto Translate for Loco Translate](https://locoaddon.com/?utm_source=tpa_plugin&utm_medium=readme&utm_campaign=get_pro&utm_content=atlt_check_out)** is an addon that enhances the functionality of the Loco Translate plugin by enabling the automatic translation of WordPress themes and plugins. This addon connects with sources like Google, Yandex, DeepL, or AI-powered sources like ChatGPT, Gemini AI and Chrome AI to provide instant and automated translations.
 * **[AutoPoly - AI Translation For Polylang](https://coolplugins.net/product/automatic-translations-for-polylang/?utm_source=tpa_plugin&utm_medium=readme&utm_campaign=get_pro&utm_content=atfp_check_out)** duplicates your page or post titles, content, images, galleries, or meta fields, and automatically translates them into the selected language. Whether you're using Elementor or Gutenberg, this addon makes the translation process easier.
-* **[Linguator AI – Auto Translate & Create Multilingual Sites](https://go.coolplugins.net/ai-multilingual)** is a powerful multilingual plugin that helps you create and manage multilingual content on your WordPress website. Easily translate your **posts, pages, menus,** and **categories** into different languages using AI and connect with visitors worldwide.
+* **[Linguator – AI Auto Translate & Create Multilingual Sites](https://linguator.com/?utm_source=tpa_plugin&utm_medium=readme&utm_campaign=get_pro&utm_content=lmat_check_out)** is a powerful multilingual plugin that helps you create and manage multilingual content on your WordPress website. Easily translate your **posts, pages, menus,** and **categories** into different languages using AI and connect with visitors worldwide.
 * **[AutoMLP – AI Translation for WPML](https://coolplugins.net/product/automlp-ai-translation-for-wpml/?utm_source=tpa_plugin&utm_medium=readme&utm_campaign=get_pro&utm_content=automlp_check_out)** is WPML automatic translation addon. It allows you to translate your WordPress website using different AI services like OpenAI, Google Gemini, or Chrome AI at low cost.
 * **[Toolkit for Polylang – Translation Inspector & Duplicate Content](https://wordpress.org/plugins/duplicate-content-addon-for-polylang/)** is a powerful addon for Polylang that scans and manages your Polylang website for missing translations, outdated content, URLs & routing, site setup, Elementor translation, and more issues from one place.
 
@@ -136,6 +138,7 @@ Special thanks to [TranslatePress – Translate Multilingual sites](https://word
 
 1. Automatic translation content preview with Yandex Widget.
 2. Translation using Google Chrome AI.
+3. Slug Translation.
 
 == Installation ==
 * Install **AI Translation for TranslatePress** from the **WordPress.org repository** or upload the plugin-zip unzipped folder to the **/wp-content/plugins directory**.
@@ -179,6 +182,10 @@ The plugin focuses on translating content available through TranslatePress. Your
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team helps validate, triage, and handle any security vulnerabilities. [Report a security vulnerability](https://patchstack.com/database/wordpress/plugin/automatic-translate-addon-for-translatepress/vdp)
 
 == Changelog ==
+
+= Version 2.1.1 || 26/November/2026 =
+- **Improved:** Deactivation feedback form.
+- **Improved:** User opt-in option in plugin.
 
 = Version 2.1.0 || 26/October/2026 =
 - **Added:** Manual slug translation support for TranslatePress.
